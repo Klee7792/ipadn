@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 120
     defaults:
       run:
@@ -28,12 +28,10 @@ jobs:
         run: |
           set -euo pipefail
           for candidate in \
+            /Applications/Xcode_27.2.app \
+            /Applications/Xcode_27.1.app \
             /Applications/Xcode_26.3.app \
-            /Applications/Xcode_26.2.app \
-            /Applications/Xcode_26.1.app \
-            /Applications/Xcode_26.0.1.app \
-            /Applications/Xcode_26.0.app \
-            /Applications/Xcode_16.4.app; do
+            /Applications/Xcode_26.0.1.app; do
             if [ -d "$candidate" ]; then
               echo "Using $candidate"
               sudo xcode-select -s "$candidate/Contents/Developer"
