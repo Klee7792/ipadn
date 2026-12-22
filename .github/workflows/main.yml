@@ -1,0 +1,135 @@
+name: Build iPadn (iOS 15)
+
+on:
+  push:
+    branches: [ios15]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios15-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: iPadn-iOS
+        shell: bash
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode and report SDK
+        run: |
+          set -euo pipefail
+          for candidate in \
+            /Applications/Xcode_26.3.app \
+            /Applications/Xcode_26.2.app \
+            /Applications/Xcode_26.1.app \
+            /Applications/Xcode_26.0.1.app \
+            /Applications/Xcode_26.0.app \
+            /Applications/Xcode_16.4.app; do
+            if [ -d "$candidate" ]; then
+              echo "Using $candidate"
+              sudo xcode-select -s "$candidate/Contents/Developer"
+              break
+            fi
+          done
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iOS|iphoneos" || true
+          mkdir -p build
+
+      - name: Set up Go for the Mac PKG bridge
+        uses: actions/setup-go@v6
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - name: Set up Rust for the native installation library
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios
+          cargo --version
+
+      - name: Verify project and repository-local runtime
+        run: |
+          python3 scripts/assemble_runtime.py
+          python3 scripts/verify_project.py
+          python3 -I scripts/compile_reveal_animations.py --check
+          node scripts/runtime_smoke_test.cjs
+          python3 ../tools/run_record_store_checks.py
+          swiftc iPadn/Views/DiagnosticRedactor.swift iPadn/Views/PackageOutputPolicy.swift ../tools/tests/fairplay_redaction_checks.swift -o build/fp_redact_check
+          ./build/fp_redact_check
+
+      - name: Build unsigned iOS 15 device IPA
+        env:
+          IPADN_REQUIRE_MACPKG: '1'
+          IPADN_REQUIRE_NATIVE: '1'
+        run: |
+          set -o pipefail
+          bash scripts/build_unsigned_ipa.sh 2>&1 | tee build/build.log
+          IPADN_REQUIRE_MACPKG=1 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py build/iPadn-unsigned.ipa
+          shasum -a 256 build/iPadn-unsigned.ipa > build/iPadn-unsigned.ipa.sha256
+          python3 scripts/make_lite_ipa.py build/iPadn-unsigned.ipa build/iPadn-lite-unsigned.ipa
+          IPADN_REQUIRE_MACPKG=1 IPADN_REQUIRE_NATIVE=1 python3 scripts/verify_ipa.py --lite build/iPadn-lite-unsigned.ipa
+          python3 - <<'PY'
+          import json, os, plistlib, subprocess, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile('build/iPadn-unsigned.ipa') as ipa:
+              info = plistlib.loads(ipa.read('Payload/iPadn.app/Info.plist'))
+          Path('build/build-info.json').write_text(json.dumps({
+              'version': info['CFBundleShortVersionString'],
+              'build': info['CFBundleVersion'],
+              'commit': os.environ['GITHUB_SHA'],
+              'run': os.environ['GITHUB_RUN_ID'],
+              'xcode': subprocess.check_output(['xcodebuild', '-version'], text=True).strip(),
+              'minimum_ios': info['MinimumOSVersion'],
+              'signed': False,
+              'note': 'Unsigned iOS 15 compatible IPA. Sign with your own tool before installing.'
+          }, indent=2) + '\n')
+          PY
+
+      - name: Upload iOS 15 IPA
+        id: ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPadn-ios15-unsigned-ipa
+          path: |
+            iPadn-iOS/build/iPadn-unsigned.ipa
+            iPadn-iOS/build/iPadn-unsigned.ipa.sha256
+            iPadn-iOS/build/iPadn-lite-unsigned.ipa
+            iPadn-iOS/build/build-info.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPadn-ios15-build-diagnostics
+          path: |
+            iPadn-iOS/build/*.log
+            iPadn-iOS/build/ipa-verification.json
+            iPadn-iOS/build/verification.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write download summary
+        if: always() && steps.ipa.outcome == 'success'
+        env:
+          ARTIFACT_URL: ${{ steps.ipa.outputs.artifact-url }}
+        run: |
+          {
+            echo '## iPadn (iOS 15)'
+            echo
+            echo "[下载未签名 IPA]($ARTIFACT_URL)"
+            echo
+            echo '最低支持 iOS 15.0；下载后请用自己的工具签名再安装。'
+          } >> "$GITHUB_STEP_SUMMARY"
