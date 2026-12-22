@@ -174,7 +174,7 @@ struct PurchasedView: View {
                                 Label(batchProgress.map { AppText.text("正在添加 \($0.done)/\($0.total)") }
                                         ?? AppText.text("全部备份（\(visible.count) 个）"),
                                       systemImage: "square.and.arrow.down.on.square")
-                                    .fontWeight(.semibold)
+                                    .compatFontWeight(.semibold)
                             }
                             .disabled(batchProgress != nil)
                             .accessibilityIdentifier("purchased.backup-all")
@@ -291,7 +291,7 @@ struct PurchasedView: View {
                         Text("正在添加 \(batchProgress.done)/\(batchProgress.total)").font(.subheadline.monospacedDigit())
                     } else {
                         Button { downloadSelected() } label: {
-                            Text(selection.isEmpty ? "下载所选" : "下载所选（\(selection.count)）").fontWeight(.semibold)
+                            Text(selection.isEmpty ? "下载所选" : "下载所选（\(selection.count)）").compatFontWeight(.semibold)
                         }
                         .disabled(selection.isEmpty)
                         .accessibilityIdentifier("purchased.download-selected")

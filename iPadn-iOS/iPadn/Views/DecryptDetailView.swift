@@ -184,7 +184,7 @@ struct DecryptDetailView: View {
                 HStack {
                     Text("处理进度").foregroundStyle(.secondary)
                     Spacer()
-                    Text("约 \(Int(service.fraction * 100))%").monospacedDigit().fontWeight(.semibold)
+                    Text("约 \(Int(service.fraction * 100))%").monospacedDigit().compatFontWeight(.semibold)
                 }
                 .font(.footnote)
                 ProgressView(value: service.fraction)

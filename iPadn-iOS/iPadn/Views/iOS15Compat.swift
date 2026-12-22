@@ -271,15 +271,45 @@ protocol LabeledContentStyle {
     @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 }
 
+struct AnyLabeledContentStyle {
+    let makeBody: (LabeledContentStyleConfiguration) -> AnyView
+
+    init<S: LabeledContentStyle>(_ style: S) {
+        makeBody = { configuration in AnyView(style.makeBody(configuration: configuration)) }
+    }
+}
+
+private struct LabeledContentStyleKey: EnvironmentKey {
+    static let defaultValue: AnyLabeledContentStyle? = nil
+}
+
+extension EnvironmentValues {
+    var compatLabeledContentStyle: AnyLabeledContentStyle? {
+        get { self[LabeledContentStyleKey.self] }
+        set { self[LabeledContentStyleKey.self] = newValue }
+    }
+}
+
+extension View {
+    func labeledContentStyle<S: LabeledContentStyle>(_ style: S) -> some View {
+        environment(\.compatLabeledContentStyle, AnyLabeledContentStyle(style))
+    }
+}
+
 struct LabeledContent<Label: View, Content: View>: View {
+    @Environment(\.compatLabeledContentStyle) private var style
     let label: Label
     let content: Content
 
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            label.foregroundStyle(.primary)
-            Spacer(minLength: 12)
-            content.foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+    @ViewBuilder var body: some View {
+        if let style {
+            style.makeBody(LabeledContentStyleConfiguration(label: AnyView(label), content: AnyView(content)))
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                label.foregroundStyle(.primary)
+                Spacer(minLength: 12)
+                content.foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+            }
         }
     }
 }
@@ -307,10 +337,6 @@ extension LabeledContent where Label == Text {
 extension LabeledContent {
     init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
         self.init(label: label(), content: content())
-    }
-
-    func labeledContentStyle<S: LabeledContentStyle>(_ style: S) -> some View {
-        style.makeBody(configuration: LabeledContentStyleConfiguration(label: AnyView(label), content: AnyView(content)))
     }
 }
 
@@ -456,6 +482,17 @@ extension View {
             contentTransition(.opacity)
         } else {
             self
+        }
+    }
+}
+
+extension View {
+    /// `fontWeight` on arbitrary views is iOS 16+; fall back to a body-weight font on iOS 15.
+    @ViewBuilder func compatFontWeight(_ weight: Font.Weight) -> some View {
+        if #available(iOS 16.0, *) {
+            fontWeight(weight)
+        } else {
+            font(.body.weight(weight))
         }
     }
 }

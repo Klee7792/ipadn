@@ -361,7 +361,7 @@ struct SettingsView: View {
                 if let update = store.appUpdate {
                     CompatRouteLink(value: AccountRoute.appUpdate) {
                         Label("iPadn \(update.version) 可以更新", systemImage: "arrow.down.app.fill")
-                            .foregroundStyle(.tint).fontWeight(.semibold)
+                            .foregroundStyle(.tint).compatFontWeight(.semibold)
                     }
                     .accessibilityIdentifier("settings.app-update")
                 }
