@@ -306,7 +306,7 @@ struct TFVerificationSheet: View {
             }
         }
         .interactiveDismissDisabled()
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 }
 
@@ -359,7 +359,7 @@ struct TFPhoneSelectionSheet: View {
             }
         }
         .interactiveDismissDisabled()
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 }
 
@@ -679,7 +679,7 @@ struct TFInstallSheet: View {
                 dismiss()
             }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 
     private func triggerShare() {
@@ -949,7 +949,7 @@ struct TFAccountSheet: View {
                 dismiss()
             }
         }
-        .presentationDetents([.large])
+        .compatPresentationDetents([.large])
     }
 }
 
@@ -968,7 +968,7 @@ struct TFDiagnosticsSheet: View {
                     }
                 }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 }
 

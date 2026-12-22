@@ -193,8 +193,8 @@ struct TestFlightDetailView: View {
         .ignoresSafeArea(edges: .top)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(heroCollapsed ? .automatic : .hidden, for: .navigationBar)
-        .toolbarColorScheme(heroCollapsed ? nil : .dark, for: .navigationBar)
+        .compatNavigationBarBackground(heroCollapsed ? .automatic : .hidden)
+        .compatNavigationBarColorScheme(heroCollapsed ? nil : .dark)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(verbatim: displayName)
@@ -473,7 +473,7 @@ struct TestFlightDetailView: View {
                 Text(verbatim: title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(prominent ? Color.black : Color.white)
-                    .contentTransition(.opacity)
+                    .compatContentTransitionOpacity()
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 46)

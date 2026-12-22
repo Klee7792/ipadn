@@ -351,7 +351,7 @@ struct RootView: View {
                             }
                         }
 
-                    }.navigationTitle("iPadn").navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
+                    }.navigationTitle("iPadn").compatNavigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
                 } detail: {
                     // Mount only the active section's NavigationStack inside NavigationSplitView's
                     // detail column. Stacking sibling NavigationStacks in a ZStack causes SwiftUI
@@ -393,8 +393,8 @@ struct RootView: View {
                         .badge(store.appUpdate != nil ? 1 : 0)
                         .tag(TabID.accounts)
                 }
-                .toolbarBackground(.visible, for: .tabBar)
-                .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+                .compatTabBarBackgroundVisible()
+                .compatTabBarBackgroundMaterial(.ultraThinMaterial)
                 .background {
                     TabReselectScroll(
                         selected: tabs.selection,
@@ -513,7 +513,7 @@ struct RootView: View {
             ExistingAccountVerificationView(accountID: request.accountID) {
                 // Runs after the sheet has closed, so a retry can present again.
                 let retry = request.retry
-                Task { @MainActor in try? await Task.sleep(for: .milliseconds(400)); retry?() }
+                Task { @MainActor in try? await compatSleep(milliseconds: 400); retry?() }
             }
         }
         .sheet(item: $store.installingJob) { job in
@@ -526,7 +526,7 @@ struct RootView: View {
                 LoginView(initialAccountID: prompt.accountID) {
                     let retry = prompt.retry
                     store.loginPrompt = nil
-                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); retry?() }
+                    Task { @MainActor in try? await compatSleep(milliseconds: 350); retry?() }
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -800,7 +800,7 @@ private struct RootNoticeOverlay: View {
                                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                                 Text(message).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .contentTransition(.opacity)
+                                    .compatContentTransitionOpacity()
                             }
                             .padding(.horizontal, 18).padding(.vertical, 11).frame(minHeight: 44)
                         }
@@ -841,7 +841,7 @@ private struct RootNoticeOverlay: View {
             }
             let remaining = notice.created.addingTimeInterval(UndoNotice.duration).timeIntervalSinceNow
             if remaining > 0 {
-                do { try await Task.sleep(for: .seconds(remaining)) } catch { return }
+                do { try await compatSleep(seconds: remaining) } catch { return }
             }
             if notices.undoNotice?.id == notice.id && notices.undoNotice?.revision == notice.revision {
                 notices.undoNotice = nil
@@ -858,7 +858,7 @@ private struct RootNoticeOverlay: View {
             #endif
             // Longer notices (setup steps, other languages) stay up longer.
             let seconds = min(8, max(3.5, Double(message.count) / 14))
-            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            do { try await compatSleep(seconds: seconds) } catch { return }
             if notices.infoMessage == message { notices.infoMessage = nil }
         }
     }
@@ -1010,7 +1010,7 @@ struct TabReselectScroll: UIViewRepresentable {
             }
             installTask = Task { @MainActor [weak self] in
                 for delayMs in [16, 40, 100, 220, 450] {
-                    try? await Task.sleep(for: .milliseconds(delayMs))
+                    try? await compatSleep(milliseconds: delayMs)
                     guard !Task.isCancelled, let self else { return }
                     let result = self.attachCurrent()
                     if result == .attached {
@@ -1028,7 +1028,7 @@ struct TabReselectScroll: UIViewRepresentable {
             guard enableVectorIcons else { return }
             followUpTask?.cancel()
             followUpTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await compatSleep(milliseconds: 50)
                 guard !Task.isCancelled, let self, self.enableVectorIcons, let bar = self.watched else { return }
                 if TabReselectScroll.attachVectorIcons(in: bar, kinds: self.kinds) == .unsupportedHierarchy {
                     self.isAttached = false
@@ -1444,7 +1444,7 @@ private struct SheetNoticeOverlay: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                         Text(message).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .contentTransition(.opacity)
+                            .compatContentTransitionOpacity()
                     }
                     .padding(.horizontal, 18).padding(.vertical, 11).frame(minHeight: 44)
                 }

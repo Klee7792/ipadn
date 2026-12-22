@@ -79,8 +79,13 @@ struct PriceHistorySection: View {
                 if let low = record.history.map(\.price).min() {
                     LabeledContent("关注以来最低", value: WatchService.format(low, currency: record.currency))
                 }
-                PriceHistoryChart(record: record)
-                    .cardRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 20))
+                if #available(iOS 16.0, *) {
+                    PriceHistoryChart(record: record)
+                        .cardRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 20))
+                } else {
+                    PriceHistoryFallback(record: record)
+                        .cardRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 20))
+                }
             } else {
                 Text("从 \(record.started.formatted(date: .abbreviated, time: .omitted)) 开始记录，价格有变化后会在这里显示走势。")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -141,6 +146,7 @@ private struct TargetPriceRow: View {
     }
 }
 
+@available(iOS 16.0, *)
 struct PriceHistoryChart: View {
     let record: WatchRecord
     var body: some View {
@@ -163,5 +169,24 @@ struct PriceHistoryChart: View {
         }
         .frame(height: 160)
         .accessibilityLabel("价格走势")
+    }
+}
+
+
+/// Simple first-to-last summary for iOS 15, where Charts is unavailable.
+private struct PriceHistoryFallback: View {
+    let record: WatchRecord
+    var body: some View {
+        if let first = record.history.first, let last = record.history.last {
+            HStack {
+                Text(WatchService.format(first.price, currency: record.currency))
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.right").font(.caption)
+                Spacer(minLength: 8)
+                Text(WatchService.format(last.price, currency: record.currency))
+            }
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
     }
 }

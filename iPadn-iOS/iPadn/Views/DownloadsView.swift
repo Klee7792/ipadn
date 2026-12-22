@@ -350,7 +350,7 @@ struct DownloadsView: View {
                     }.toolPage().navigationTitle("任务详情").navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { inspecting = nil } } }
                 }
-            }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            }.compatPresentationDetents([.medium, .large]).compatPresentationDragIndicator(true)
         }
         .alert("通过链接下载", isPresented: $addLink) {
             TextField("https://…", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
@@ -390,8 +390,8 @@ struct DownloadsView: View {
                         }
                     }
             }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
+            .compatPresentationDetents([.medium, .large])
+            .compatPresentationDragIndicator(true)
         }
         #if canImport(TestFlightKit)
         .sheet(item: $inspectingTFItem, onDismiss: flushPackageNavigation) { item in
@@ -1228,8 +1228,8 @@ struct DownloadsView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .compatPresentationDetents([.medium, .large])
+        .compatPresentationDragIndicator(true)
     }
 
     private func tfProductRow(_ item: TFProductItem) -> some View {
@@ -1704,7 +1704,7 @@ struct DownloadTaskRow: View {
         }
         .task(id: celebrating) {
             guard celebrating else { return }
-            try? await Task.sleep(for: .milliseconds(1100))
+            try? await compatSleep(milliseconds: 1100)
             guard !Task.isCancelled else { return }
             celebrating = false
         }
@@ -1808,8 +1808,8 @@ private struct AddDownloadSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .compatibleScrollBounce()
-        .presentationDetents([.height(hasActiveJobs ? 380 : 260), .large])
-        .presentationDragIndicator(.visible)
+        .compatPresentationDetents([.height(hasActiveJobs ? 380 : 260), .large])
+        .compatPresentationDragIndicator(true)
         .sheet(item: $picker) { kind in
             PackageDocumentPicker { result in
                 picker = nil

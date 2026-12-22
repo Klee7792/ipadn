@@ -822,13 +822,13 @@ private struct ScrolledUnderBarModifier: ViewModifier {
 extension View {
     /// Sets `shown` once `active` has lasted a moment and clears it as soon
     /// as it ends, so quick work (a cache hit) never flashes a spinner.
-    func revealAfterDelay(_ active: Bool, into shown: Binding<Bool>, delay: Duration = .milliseconds(300)) -> some View {
+    func revealAfterDelay(_ active: Bool, into shown: Binding<Bool>, delayMilliseconds: Int = 300) -> some View {
         task(id: active) {
             guard active else {
                 if shown.wrappedValue { withAnimation(.easeOut(duration: 0.15)) { shown.wrappedValue = false } }
                 return
             }
-            try? await Task.sleep(for: delay)
+            try? await compatSleep(milliseconds: delayMilliseconds)
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.15)) { shown.wrappedValue = true }
         }
@@ -1303,8 +1303,8 @@ struct VerificationCodeField: View {
 
 struct ToolPageStyle: ViewModifier {
     func body(content: Content) -> some View {
-        content.listStyle(.insetGrouped).scrollContentBackground(.hidden)
-            .background(Color(.systemGroupedBackground)).scrollDismissesKeyboard(.interactively)
+        content.listStyle(.insetGrouped).compatScrollContentBackgroundHidden()
+            .background(Color(.systemGroupedBackground)).compatScrollDismissesKeyboardInteractively()
             .compatibleListSectionSpacing(20)
             .compatibleVerticalContentMargin(.bottom, 20)
     }
@@ -1351,9 +1351,9 @@ struct MarqueeText: View {
                 offset = 0
                 guard overflow > 1, !reduceMotion else { return }
                 do {
-                    try await Task.sleep(for: .milliseconds(900))
+                    try await compatSleep(milliseconds: 900)
                     withAnimation(.easeInOut(duration: max(0.8, Double(overflow) / 35))) { offset = -overflow - 14 }
-                    try await Task.sleep(for: .milliseconds(Int(max(0.8, Double(overflow) / 35) * 1000) + 1200))
+                    try await compatSleep(milliseconds: Int(max(0.8, Double(overflow) / 35) * 1000) + 1200)
                     withAnimation(.easeInOut(duration: 0.45)) { offset = 0 }
                 } catch { offset = 0 }
             }
@@ -1391,7 +1391,7 @@ extension Animation {
 extension View {
     @ViewBuilder func compatibleSymbolReplacement() -> some View {
         if #available(iOS 17, *) { contentTransition(.symbolEffect(.replace)) }
-        else { contentTransition(.opacity) }
+        else { self }
     }
     @ViewBuilder func compatibleSelectionFeedback<T: Equatable>(trigger: T) -> some View {
         if #available(iOS 17, *) { sensoryFeedback(.selection, trigger: trigger) }
@@ -1551,11 +1551,13 @@ extension View {
     /// Digits roll down as a countdown ticks, like Telegram's undo timer.
     @ViewBuilder func compatibleCountdownTransition() -> some View {
         if #available(iOS 17, *) { contentTransition(.numericText(countsDown: true)) }
-        else { contentTransition(.numericText()) }
+        else if #available(iOS 16.0, *) { contentTransition(.numericText()) }
+        else { self }
     }
 
     @ViewBuilder func compatibleNumericTransition() -> some View {
-        contentTransition(.numericText())
+        if #available(iOS 16.0, *) { contentTransition(.numericText()) }
+        else { self }
     }
 
     @ViewBuilder func compatibleBounce(trigger: some Equatable) -> some View {
@@ -1576,6 +1578,7 @@ extension View {
 
 /// Places views left to right and wraps to a new line when one doesn't fit,
 /// like tags (recent searches).
+@available(iOS 16.0, *)
 struct ChipFlow: Layout {
     var spacing: CGFloat = 8
 
