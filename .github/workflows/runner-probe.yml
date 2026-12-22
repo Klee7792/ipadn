@@ -1,13 +1,7 @@
 name: Runner probe
-on:
-  workflow_dispatch:
-jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-15, xcode-27, macos-15-intel]
+on:/n  push:/n    paths:/n      - ".github/workflows/runner-probe.yml"
+  workflow_dispatch:/njobs:/n  probe:/n    strategy:/n      fail-fast: false
+      matrix:/n        os: [ubuntu-latest, macos-15, xcode-27, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
-    steps:
-      - run: uname -a; xcodebuild -version || true
+    steps:/n      - run: uname -a; xcodebuild -version || true
