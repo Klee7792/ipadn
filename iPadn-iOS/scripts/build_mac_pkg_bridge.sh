@@ -41,7 +41,19 @@ old = '''  if [ "$cpu" = "x86_64" ] ; then
 new = '''  # iPhoneOS cross build: do not inject macOS host arch or framework flags.
 '''
 if old in s:
-    p.write_text(s.replace(old, new, 1))
+    s = s.replace(old, new, 1)
+# On Intel Macs QEMU forces cpu=x86_64 from sysctl even when the compiler
+# targets arm64 iOS, which selects -m64 -mcx16 host flags. Let compiler
+# detection decide the CPU instead (our wrapper reports __aarch64__).
+old_cpu = '''  if test -z "$cpu" && test "$(sysctl -n hw.optional.x86_64)" = "1"; then
+    cpu="x86_64"
+  fi
+'''
+new_cpu = '''  # iOS arm64 cross build: do not force x86_64 from the Intel host sysctl.
+'''
+if old_cpu in s:
+    s = s.replace(old_cpu, new_cpu, 1)
+p.write_text(s)
 PY
 git clone --no-checkout --filter=blob:none https://github.com/majd/ipatool.git ipatool
 git -C ipatool checkout --detach "$IPATOOL_COMMIT"
