@@ -33,7 +33,16 @@ test "$(git -C ipatool rev-parse HEAD)" = "$IPATOOL_COMMIT"
 patch -d ipatool -p1 < "$project_root/scripts/ipatool-guest-timeout.patch"
 
 SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
-CC="$(xcrun --sdk iphoneos --find clang)"
+real_cc="$(xcrun --sdk iphoneos --find clang)"
+# Clang defaults to the host architecture unless given an explicit -target.
+# Unicorn's CMake probes the compiler without CMAKE_C_FLAGS, so wrap it to
+# keep that probe on arm64 iOS even when the host runner is Intel x86_64.
+CC="$work/ios-clang"
+cat > "$CC" <<EOF
+#!/bin/sh
+exec "$real_cc" -target arm64-apple-ios${DEPLOYMENT_TARGET} "\$@"
+EOF
+chmod +x "$CC"
 export SDKROOT CC IPHONEOS_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
 
 # Pass the iPhoneOS cross compiler explicitly. On Intel Mac hosts CMake's
