@@ -58,6 +58,14 @@ cmake -S unicorn -B unicorn-build \
   -DUNICORN_BUILD_TESTS=OFF -DUNICORN_INSTALL=OFF
 # Never ship a JIT build: ordinary signed iPhone apps cannot execute it.
 grep -Eq '^UNICORN_INTERPRETER:BOOL=ON$' unicorn-build/CMakeCache.txt
+# QEMU's configure decides CONFIG_INT128 by linking a host executable, which
+# fails when cross-compiling for iOS devices. Clang on arm64 has native
+# __int128_t, and the fallback typedef in int128.h does not compile there.
+if ! grep -Eq '^CONFIG_INT128=y$' unicorn-build/config-host.mak; then
+  echo 'CONFIG_INT128=y' >> unicorn-build/config-host.mak
+  (cd unicorn-build && sh ../unicorn/qemu/scripts/create_config \
+    INPUT_FILE config-host.mak OUTPUT_FILE config-host.h)
+fi
 cmake --build unicorn-build --parallel 4
 cp unicorn-build/libunicorn.a "$output/libunicorn.a"
 xcrun nm -g "$output/libunicorn.a" | grep ' T _uc_emu_start$' >/dev/null
