@@ -25,6 +25,24 @@ cd "$work"
 git clone --no-checkout --filter=blob:none https://github.com/Naville/unicorn.git unicorn
 git -C unicorn checkout --detach "$TCI_COMMIT"
 test "$(git -C unicorn rev-parse HEAD)" = "$TCI_COMMIT"
+# QEMU's configure assumes a macOS-hosted build and appends x86_64 host
+# linker flags plus macOS-only CoreFoundation/IOKit frameworks, which break
+# the arm64 iPhoneOS cross build (and make compiler probes fail).
+python3 - <<'PY'
+from pathlib import Path
+p = Path("unicorn/qemu/configure")
+s = p.read_text()
+old = '''  if [ "$cpu" = "x86_64" ] ; then
+    QEMU_CFLAGS="-arch x86_64 $QEMU_CFLAGS"
+    QEMU_LDFLAGS="-arch x86_64 $QEMU_LDFLAGS"
+  fi
+  QEMU_LDFLAGS="-framework CoreFoundation -framework IOKit $QEMU_LDFLAGS"
+'''
+new = '''  # iPhoneOS cross build: do not inject macOS host arch or framework flags.
+'''
+if old in s:
+    p.write_text(s.replace(old, new, 1))
+PY
 git clone --no-checkout --filter=blob:none https://github.com/majd/ipatool.git ipatool
 git -C ipatool checkout --detach "$IPATOOL_COMMIT"
 test "$(git -C ipatool rev-parse HEAD)" = "$IPATOOL_COMMIT"
