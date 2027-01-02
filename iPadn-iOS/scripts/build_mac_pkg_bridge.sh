@@ -36,8 +36,12 @@ SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
 CC="$(xcrun --sdk iphoneos --find clang)"
 export SDKROOT CC IPHONEOS_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
 
+# Pass the iPhoneOS cross compiler explicitly. On Intel Mac hosts CMake's
+# Unicorn build otherwise probes /usr/bin/cc (x86_64), picks i386 flags
+# (-m64 -mcx16) and fails against the arm64 iOS target.
 cmake -S unicorn -B unicorn-build \
   -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SDKROOT" \
+  -DCMAKE_C_COMPILER="$CC" -DCMAKE_C_COMPILER_TARGET="arm64-apple-ios$DEPLOYMENT_TARGET" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
   -DCMAKE_C_FLAGS="-target arm64-apple-ios$DEPLOYMENT_TARGET" \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
